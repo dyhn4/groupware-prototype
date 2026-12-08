@@ -2,11 +2,9 @@
  * js/storage.js (휴가 수정 / 상신 취소 / 승인된 휴가 취소 시 연차 자동 환급 포함)
  */
 
-const SUPABASE_URL = "https://dttlbhfcdxanjozveuje.supabase.co";
-
+const SUPABASE_URL = "https://cdmohesjqvfnfeqrndsh.supabase.co";
 // 👇 본인의 anon public 키를 그대로 유지하세요!
-const SUPABASE_ANON_KEY = "sb_publishable_x1BskJJNm56LtqkWKt8RHw_44e7TjKA";
-
+const SUPABASE_ANON_KEY = "sb_publishable_SlTPKYTZw47N7Lxuj6j5pQ_4Xh-GtRG";
 const STORAGE_KEY = "gw_prototype_phase1_db";
 const STATE_ROW_ID = "company_main_state";
 
