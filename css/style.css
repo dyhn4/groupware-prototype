@@ -28,7 +28,7 @@
 }
 
 body {
-  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Malgun Gothic", sans-serif;
+  font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Malgun Gothic", sans-serif;
   background-color: var(--bg-main);
   color: var(--text-main);
   line-height: 1.5;
@@ -48,13 +48,10 @@ body {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background-color: #0f172a;
-  background-image: 
-    linear-gradient(rgba(15, 23, 42, 0.45), rgba(15, 23, 42, 0.55)),
-    url("../Tango.png"),
-    url("../Tango.jpg"),
-    url("./Tango.png"),
-    url("./Tango.jpg");
+  background-color: #0a1228;
+  background-image:
+    linear-gradient(rgba(10, 18, 40, 0.55), rgba(10, 18, 40, 0.7)),
+    url("../Tango2.png");
   background-size: cover;
   background-position: center center;
   background-repeat: no-repeat;
@@ -80,19 +77,24 @@ body {
   width: 52px;
   height: 52px;
   border-radius: 12px;
-  background: var(--primary);
-  color: #fff;
-  font-weight: 800;
-  font-size: 20px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 12px;
+  display: block;
+  margin: 0 auto 14px;
+  box-shadow: 0 8px 24px rgba(14, 165, 233, 0.35);
 }
 
 .login-header h1 {
-  font-size: 22px;
+  font-size: 23px;
+  font-weight: 800;
+  font-family: 'Sora', 'Pretendard Variable', 'Pretendard', sans-serif;
+  letter-spacing: -0.02em;
   color: var(--text-main);
+}
+
+.brand-tango {
+  background: linear-gradient(90deg, #1d4ed8, #0ea5e9);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .login-header .subtitle {
@@ -122,6 +124,18 @@ body {
   background: var(--primary);
   color: #fff;
   border-color: transparent;
+}
+
+.login-card .btn-primary {
+  background: linear-gradient(90deg, #1d4ed8, #0ea5e9);
+}
+
+.login-card .btn-primary:hover {
+  background: linear-gradient(90deg, #1a44c2, #0c94d4);
+}
+
+.login-card .auth-tab-btn.active {
+  background: linear-gradient(90deg, #1d4ed8, #0ea5e9);
 }
 
 .login-form .form-group {
