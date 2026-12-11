@@ -2,9 +2,9 @@
  * js/storage.js (휴가 수정 / 상신 취소 / 승인된 휴가 취소 시 연차 자동 환급 포함)
  */
 
-const SUPABASE_URL = "https://cdmohesjqvfnfeqrndsh.supabase.co";
+const SUPABASE_URL = "http://192.168.0.2:8000";
 // 👇 본인의 anon public 키를 그대로 유지하세요!
-const SUPABASE_ANON_KEY = "sb_publishable_SlTPKYTZw47N7Lxuj6j5pQ_4Xh-GtRG";
+const SUPABASE_ANON_KEY = "sb_publishable__TzLGSdYiLy1y8EWgAK9fL_YKhD023G";
 const STORAGE_KEY = "gw_prototype_phase1_db";
 const STATE_ROW_ID = "company_main_state";
 
@@ -180,7 +180,7 @@ function calculateUserLeaveSummary(profile, approvedLeaves, today = new Date()) 
 }
 
 const StorageDB = {
-  getHeaders(isWrite = false) {
+  getHeaders(isWrite = false, schema = null) {
     const token = (typeof Auth !== "undefined" && Auth.getToken()) ? Auth.getToken() : SUPABASE_ANON_KEY;
     const headers = {
       "apikey": SUPABASE_ANON_KEY,
@@ -188,6 +188,11 @@ const StorageDB = {
     };
     if (isWrite) {
       headers["Content-Type"] = "application/json";
+    }
+    // 테이블이 public이 아닌 별도 스키마(hr/notify/board)로 분리되어 있어 PostgREST에 알려줘야 함
+    if (schema) {
+      headers["Accept-Profile"] = schema;
+      headers["Content-Profile"] = schema;
     }
     return headers;
   },
@@ -246,7 +251,7 @@ const StorageDB = {
         }
 
         const leaveRes = await fetch(`${SUPABASE_URL}/rest/v1/leave_requests?select=*&order=created_at.desc`, {
-          headers: this.getHeaders()
+          headers: this.getHeaders(false, "hr")
         });
         if (leaveRes.ok) {
           const leaves = await leaveRes.json();
@@ -257,7 +262,7 @@ const StorageDB = {
         }
 
         const notifRes = await fetch(`${SUPABASE_URL}/rest/v1/notifications?receiver_id=eq.${currentUser.id}&select=*&order=created_at.desc`, {
-          headers: this.getHeaders()
+          headers: this.getHeaders(false, "notify")
         });
         if (notifRes.ok) {
           const notifs = await notifRes.json();
@@ -268,7 +273,7 @@ const StorageDB = {
         }
 
         const cmtRes = await fetch(`${SUPABASE_URL}/rest/v1/board_comments?select=*&order=created_at.asc`, {
-          headers: this.getHeaders()
+          headers: this.getHeaders(false, "board")
         });
         if (cmtRes.ok) {
           const cmts = await cmtRes.json();
@@ -325,7 +330,7 @@ const StorageDB = {
   async createLeaveRequest(payload) {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/leave_requests`, {
       method: "POST",
-      headers: { ...this.getHeaders(true), "Prefer": "return=representation" },
+      headers: { ...this.getHeaders(true, "hr"), "Prefer": "return=representation" },
       body: JSON.stringify(payload)
     });
     if (!res.ok) {
@@ -344,7 +349,7 @@ const StorageDB = {
   async updateLeaveRequest(docId, updatedFields, doc) {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/leave_requests?id=eq.${docId}`, {
       method: "PATCH",
-      headers: this.getHeaders(true),
+      headers: this.getHeaders(true, "hr"),
       body: JSON.stringify({
         ...updatedFields,
         approver1_status: "WAITING",
@@ -369,7 +374,7 @@ const StorageDB = {
       // 1) 상태를 CANCELED(취소됨)로 변경
       const res = await fetch(`${SUPABASE_URL}/rest/v1/leave_requests?id=eq.${doc.id}`, {
         method: "PATCH",
-        headers: this.getHeaders(true),
+        headers: this.getHeaders(true, "hr"),
         body: JSON.stringify({ status: "CANCELED" })
       });
       if (!res.ok) throw new Error("승인된 휴가 취소에 실패했습니다.");
@@ -399,7 +404,7 @@ const StorageDB = {
       // 결재 대기 중이거나 반려된 문서는 깔끔하게 삭제
       const res = await fetch(`${SUPABASE_URL}/rest/v1/leave_requests?id=eq.${doc.id}`, {
         method: "DELETE",
-        headers: this.getHeaders()
+        headers: this.getHeaders(false, "hr")
       });
       if (!res.ok) throw new Error("휴가 상신 취소에 실패했습니다.");
     }
@@ -411,7 +416,7 @@ const StorageDB = {
   async deleteLeaveRecord(docId) {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/leave_requests?id=eq.${docId}`, {
       method: "DELETE",
-      headers: this.getHeaders()
+      headers: this.getHeaders(false, "hr")
     });
     if (!res.ok) throw new Error("취소된 문서 삭제에 실패했습니다.");
     await this.syncFromCloud();
@@ -432,7 +437,7 @@ const StorageDB = {
 
     const res = await fetch(`${SUPABASE_URL}/rest/v1/leave_requests?id=eq.${doc.id}`, {
       method: "PATCH",
-      headers: this.getHeaders(true),
+      headers: this.getHeaders(true, "hr"),
       body: JSON.stringify(updateFields)
     });
     if (!res.ok) {
@@ -643,7 +648,7 @@ const StorageDB = {
     try {
       await fetch(`${SUPABASE_URL}/rest/v1/notifications`, {
         method: "POST",
-        headers: this.getHeaders(true),
+        headers: this.getHeaders(true, "notify"),
         body: JSON.stringify({
           receiver_id: receiverId,
           message,
@@ -659,7 +664,7 @@ const StorageDB = {
     if (!userId) return;
     await fetch(`${SUPABASE_URL}/rest/v1/notifications?receiver_id=eq.${userId}&is_read=eq.false`, {
       method: "PATCH",
-      headers: this.getHeaders(true),
+      headers: this.getHeaders(true, "notify"),
       body: JSON.stringify({ is_read: true })
     });
     await this.syncFromCloud();
@@ -670,7 +675,7 @@ const StorageDB = {
     if (!notifId) return;
     await fetch(`${SUPABASE_URL}/rest/v1/notifications?id=eq.${notifId}`, {
       method: "PATCH",
-      headers: this.getHeaders(true),
+      headers: this.getHeaders(true, "notify"),
       body: JSON.stringify({ is_read: true })
     });
     await this.syncFromCloud();
@@ -685,7 +690,7 @@ const StorageDB = {
 
     const res = await fetch(
       `${SUPABASE_URL}/rest/v1/board_comments?post_id=eq.${encodeURIComponent(pid)}&select=*&order=created_at.asc`,
-      { headers: this.getHeaders() }
+      { headers: this.getHeaders(false, "board") }
     );
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
@@ -715,7 +720,7 @@ const StorageDB = {
 
     const res = await fetch(`${SUPABASE_URL}/rest/v1/board_comments`, {
       method: "POST",
-      headers: { ...this.getHeaders(true), "Prefer": "return=representation" },
+      headers: { ...this.getHeaders(true, "board"), "Prefer": "return=representation" },
       body: JSON.stringify(body)
     });
     if (!res.ok) {
@@ -732,7 +737,7 @@ const StorageDB = {
 
     const res = await fetch(`${SUPABASE_URL}/rest/v1/board_comments?id=eq.${encodeURIComponent(cid)}`, {
       method: "DELETE",
-      headers: this.getHeaders()
+      headers: this.getHeaders(false, "board")
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
@@ -752,7 +757,7 @@ const StorageDB = {
 
     const res = await fetch(`${SUPABASE_URL}/rest/v1/board_comments?post_id=eq.${encodeURIComponent(pid)}`, {
       method: "DELETE",
-      headers: this.getHeaders()
+      headers: this.getHeaders(false, "board")
     });
     if (!res.ok) {
       console.warn("게시글 연관 댓글 정리 실패:", res.status);
